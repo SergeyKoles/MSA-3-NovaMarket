@@ -1,0 +1,78 @@
+@startuml
+
+!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+'!theme cerulean
+'skinparam linetype ortho
+left to right direction
+
+Person(buyer,Покупатель)
+Person(seller,Продавец)
+System_Boundary(system, "NovaMarket "){
+
+    Container_Boundary(kafka, "Kafka") {
+        ContainerQueue(topik1, Топик, Товар куплен/зарезервирован/добавлен)
+        ContainerQueue(topik2, Топик, Товар добавлен в корзину)
+        ContainerQueue(topik3, Топик, Заказ оформлен)
+        ContainerQueue(topik4, Топик, Заказ оплачен)
+        ContainerQueue(topik5, Топик, Передан в доставку)
+        ContainerQueue(topik6, Топик, Отправить уведомление)
+    }
+
+    Container(gateway, "API Gateway")
+    Container(catalog, "Каталог","Просматривать список товаров, фильтровать, смотреть карточку товара, смотреть отзывы")
+    Container(delivery, "Доставка")
+    Container(cart, "Корзина")
+    Container(store, "Склад")
+    Container(payment_gateway, "Платежный шлюз")
+    Container(notification, "Сервис уведомлений")
+    Container(account, "Личный кабинет")
+    Container(history, "Сервис истории покупок")
+    Container_Ext(smtp, "Почтовый сервер")
+
+    Rel(buyer, gateway,  "REST API")
+    Rel(gateway, catalog, "REST API", сценарий 1)
+    Rel(gateway, account,  "REST API")
+    Rel(gateway, cart, "REST API")
+    Rel(gateway, store, "REST API", сценарий 2 шаг 2)
+
+    Rel(gateway, delivery, "REST API", сценарий 2 шаг 1)
+    Rel(gateway, payment_gateway, "REST API", сценарий 2 шаг 1)
+
+
+    Rel(cart, topik3, "Публикует", сценарий 2 шаг 1)
+    Rel(store, topik3, "Потребляет", сценарий 2 шаг 1)
+
+    Rel(catalog, topik2, "Публикует", сценарий 1)
+    Rel(cart, topik2, "Публикует", сценарий 1)
+
+    Rel(store, topik1, "Публикует", сценарий 2 шаг 2)
+    Rel(catalog, topik1, "Потребляет", сценарий 2 шаг 2)
+
+    Rel(payment_gateway, topik1, "Потребляет", сценарий 2 шаг 3)
+    Rel(payment_gateway, topik4, "Публикует", сценарий 2 шаг 3)
+
+    Rel(delivery, topik4, "Потребляет", сценарий 2 шаг 4)
+    Rel(delivery, topik5, "Публикует", сценарий 2 шаг 4)
+
+    Rel(notification, topik5, "Потребляет", сценарий 2 шаг 4)
+    Rel(notification, smtp, отправляет сообщение)
+    Rel(smtp, seller, отправляет сообщение)
+
+    Rel(account, topik3, "Потребляет", сценарий 3)
+    Rel(account, topik1, "Потребляет", сценарий 3)
+    Rel(account, topik4, "Потребляет", сценарий 3)
+    Rel(account, topik5, "Потребляет", сценарий 3)
+
+
+    Rel(history, topik1, "Потребляет")
+    Rel(history, topik2, "Потребляет")
+    Rel(history, topik3, "Потребляет")
+    Rel(history, topik4, "Потребляет")
+    Rel(history, topik5, "Потребляет")
+
+    Rel(gateway, history, "REST API")
+
+}
+
+@enduml
